@@ -50,20 +50,47 @@ model = project.version(2).model
 
 # --------------------- MongoDB Connections --------------------------------
 
-client = MongoClient('mongodb+srv://mmcoepavan:PAhnp6OzfaqxieUF@cluster0.qfpcfnq.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0')
-db = client['pothole_app']
-users_collection = db['users']
-resolved_complaints_collection = db['resolved_complaints']
-complaints_collection = db['complaints']
+# Lazy MongoDB connection
+client = None
+db = None
+users_collection = None
+resolved_complaints_collection = None
+complaints_collection = None
+
+def get_db():
+    global client, db, users_collection, resolved_complaints_collection, complaints_collection
+    if client is None:
+        try:
+            client = MongoClient('mongodb+srv://mmcoepavan:PAhnp6OzfaqxieUF@cluster0.qfpcfnq.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0')
+            db = client['pothole_app']
+            users_collection = db['users']
+            resolved_complaints_collection = db['resolved_complaints']
+            complaints_collection = db['complaints']
+        except Exception as e:
+            print(f"Warning: MongoDB connection failed: {e}")
+    return users_collection, resolved_complaints_collection, complaints_collection
 
 # --------------------- brigde imports --------------------------------
 
-model1 = joblib.load('E:/fixmyroad-master/models/bridge_life_model.pkl') 
-scaler = joblib.load('E:/fixmyroad-master/models/scaler.pkl')
-le_material = joblib.load('E:/fixmyroad-master/models/material_encoder.pkl')
-le_maintenance = joblib.load('E:/fixmyroad-master/models/maintenance_level_encoder.pkl')
-le_environment = joblib.load('E:/fixmyroad-master/models/environmental_conditions_encoder.pkl')
-le_cracks = joblib.load('E:/fixmyroad-master/models/cracks_detected_encoder.pkl')
+model1 = None
+scaler = None
+le_material = None
+le_maintenance = None
+le_environment = None
+le_cracks = None
+
+def load_bridge_models():
+    global model1, scaler, le_material, le_maintenance, le_environment, le_cracks
+    if model1 is None:
+        try:
+            model1 = joblib.load('E:/fixmyroad-master/models/bridge_life_model.pkl') 
+            scaler = joblib.load('E:/fixmyroad-master/models/scaler.pkl')
+            le_material = joblib.load('E:/fixmyroad-master/models/material_encoder.pkl')
+            le_maintenance = joblib.load('E:/fixmyroad-master/models/maintenance_level_encoder.pkl')
+            le_environment = joblib.load('E:/fixmyroad-master/models/environmental_conditions_encoder.pkl')
+            le_cracks = joblib.load('E:/fixmyroad-master/models/cracks_detected_encoder.pkl')
+        except Exception as e:
+            print(f"Warning: Bridge models not loaded: {e}")
 
 
 # --------------------- functions --------------------------------
@@ -90,7 +117,21 @@ def calculate_distance(lat1, lon1, lat2, lon2):
     c = 2*atan2(sqrt(a),sqrt(1-a))
     radius = 6371000 
     distance = radius*c
-    return distance 
+    return distance
+
+# Helper function to ensure DB is initialized before use
+def ensure_db():
+    global users_collection, resolved_complaints_collection, complaints_collection
+    if users_collection is None:
+        get_db()
+    return users_collection, resolved_complaints_collection, complaints_collection
+
+# Helper function to ensure bridge models are loaded
+def ensure_bridge_models():
+    global model1, scaler, le_material, le_maintenance, le_environment, le_cracks
+    if model1 is None:
+        load_bridge_models()
+    return model1, scaler, le_material, le_maintenance, le_environment, le_cracks 
 
 
 # --------------------- Endpoint Routing --------------------------------
